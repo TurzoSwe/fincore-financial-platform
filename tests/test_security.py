@@ -1,5 +1,4 @@
-﻿
-import uuid
+﻿import uuid
 from datetime import datetime, timedelta, timezone
 
 import jwt
@@ -10,6 +9,8 @@ from app.main import app
 
 
 client = TestClient(app)
+
+INVALID_TEST_SECRET = "invalid-test-secret-key-at-least-32-bytes"
 
 
 def test_missing_token_returns_401():
@@ -57,7 +58,7 @@ def test_invalid_signature_returns_401():
 
     invalid_signature_token = jwt.encode(
         payload,
-        "invalid-test-secret",
+        INVALID_TEST_SECRET,
         algorithm="HS256",
     )
 

@@ -1,0 +1,21 @@
+import asyncio
+from sqlalchemy import text
+from app.db.session import engine
+
+
+async def test_connection():
+    try:
+        async with engine.connect() as connection:
+            result = await connection.execute(text("SELECT version()"))
+            print("Database connection successful!")
+            print(result.scalar())
+
+    except Exception as error:
+        print("Database connection failed!")
+        print(type(error).__name__, str(error))
+
+    finally:
+        await engine.dispose()
+
+
+asyncio.run(test_connection())

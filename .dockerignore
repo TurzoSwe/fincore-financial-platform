@@ -1,0 +1,17 @@
+﻿.venv/
+__pycache__/
+.pytest_cache/
+.idea/
+.git/
+.env
+.env.*
+!.env.example
+app_backup/
+backups/
+*.pyc
+*.pyo
+*.log
+constraint_audit.txt
+migration_audit.txt
+pending_migrations.sql
+pending_only_migrations.sql

@@ -1,7 +1,8 @@
-
 from celery import Celery
+from celery.signals import setup_logging
 
 from app.core.config import settings
+from app.core.logging import setup_logging as setup_json_logging
 
 
 celery_app = Celery(
@@ -13,6 +14,12 @@ celery_app = Celery(
         "app.tasks.notification_tasks",
     ],
 )
+
+
+@setup_logging.connect
+def configure_celery_logging(**kwargs):
+    setup_json_logging()
+
 
 celery_app.conf.update(
     task_serializer="json",

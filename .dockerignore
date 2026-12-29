@@ -15,3 +15,6 @@ constraint_audit.txt
 migration_audit.txt
 pending_migrations.sql
 pending_only_migrations.sql
+
+# Local Docker secrets
+secrets/

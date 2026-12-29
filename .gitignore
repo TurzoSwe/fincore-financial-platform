@@ -100,3 +100,6 @@ Thumbs.db
 .env
 .env.*
 !.env.example
+
+# Docker local secrets
+secrets/

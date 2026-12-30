@@ -1,4 +1,3 @@
-﻿
 import asyncio
 
 import pycountry
@@ -6,7 +5,6 @@ from babel.numbers import get_currency_precision
 
 from app.db.session import AsyncSessionLocal
 from app.models.currency import Currency
-
 
 INACTIVE_CODES = {
     "CLF",

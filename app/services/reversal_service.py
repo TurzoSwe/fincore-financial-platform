@@ -7,9 +7,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.models.financial_transaction import FinancialTransaction
 from app.models.ledger_entry import LedgerEntry
 from app.services.transaction_service import (
-    generate_reference,
     _check_balance_capacity,
     _lock_wallets,
+    generate_reference,
 )
 
 
@@ -46,35 +46,26 @@ async def reverse_transaction(
         original = result.scalar_one_or_none()
 
         if original is None:
-            raise TransactionNotFoundError(
-                "Original transaction not found."
-            )
+            raise TransactionNotFoundError("Original transaction not found.")
 
         if original.status != "completed":
-            raise ReversalConflictError(
-                "Only completed transactions can be reversed."
-            )
+            raise ReversalConflictError("Only completed transactions can be reversed.")
 
         if original.transaction_type not in (
             "deposit",
             "withdrawal",
             "transfer",
         ):
-            raise ReversalConflictError(
-                "This transaction type cannot be reversed."
-            )
+            raise ReversalConflictError("This transaction type cannot be reversed.")
 
         existing_reversal = await db.execute(
             select(FinancialTransaction.id).where(
-                FinancialTransaction.reversal_of_transaction_id
-                == original.id
+                FinancialTransaction.reversal_of_transaction_id == original.id
             )
         )
 
         if existing_reversal.scalar_one_or_none() is not None:
-            raise ReversalConflictError(
-                "This transaction has already been reversed."
-            )
+            raise ReversalConflictError("This transaction has already been reversed.")
 
         entries_result = await db.execute(
             select(LedgerEntry)
@@ -85,20 +76,14 @@ async def reverse_transaction(
         original_entries = list(entries_result.scalars().all())
 
         if len(original_entries) != 2:
-            raise ReversalConflictError(
-                "Original ledger entries are invalid."
-            )
+            raise ReversalConflictError("Original ledger entries are invalid.")
 
         debit_entries = [
-            entry
-            for entry in original_entries
-            if entry.entry_type == "debit"
+            entry for entry in original_entries if entry.entry_type == "debit"
         ]
 
         credit_entries = [
-            entry
-            for entry in original_entries
-            if entry.entry_type == "credit"
+            entry for entry in original_entries if entry.entry_type == "credit"
         ]
 
         if len(debit_entries) != 1 or len(credit_entries) != 1:
@@ -115,9 +100,7 @@ async def reverse_transaction(
             or debit_entry.currency != original.currency
             or credit_entry.currency != original.currency
         ):
-            raise ReversalConflictError(
-                "Original ledger entries failed validation."
-            )
+            raise ReversalConflictError("Original ledger entries failed validation.")
 
         if (
             debit_entry.wallet_id != original.sender_wallet_id
@@ -128,9 +111,7 @@ async def reverse_transaction(
             )
 
         wallet_ids = [
-            entry.wallet_id
-            for entry in original_entries
-            if entry.wallet_id is not None
+            entry.wallet_id for entry in original_entries if entry.wallet_id is not None
         ]
 
         wallets = {}
@@ -141,9 +122,7 @@ async def reverse_transaction(
         reversal_entries = []
 
         for entry in original_entries:
-            reversal_type = (
-                "credit" if entry.entry_type == "debit" else "debit"
-            )
+            reversal_type = "credit" if entry.entry_type == "debit" else "debit"
 
             if entry.wallet_id is not None:
                 wallet = wallets.get(entry.wallet_id)
@@ -181,9 +160,7 @@ async def reverse_transaction(
                 )
             )
 
-        description = (
-            f"Reversal of {original.reference}. Reason: {reason}"
-        )
+        description = f"Reversal of {original.reference}. Reason: {reason}"
 
         reversal = FinancialTransaction(
             reference=generate_reference(),
@@ -223,9 +200,7 @@ async def reverse_transaction(
             reversal_debits != reversal_credits
             or reversal_debits != original.amount_minor
         ):
-            raise ValueError(
-                "Reversal ledger entries are not balanced."
-            )
+            raise ValueError("Reversal ledger entries are not balanced.")
 
         original.status = "reversed"
         reversal.status = "completed"
@@ -240,8 +215,7 @@ async def reverse_transaction(
 
         existing_reversal = await db.execute(
             select(FinancialTransaction.id).where(
-                FinancialTransaction.reversal_of_transaction_id
-                == transaction_id
+                FinancialTransaction.reversal_of_transaction_id == transaction_id
             )
         )
 

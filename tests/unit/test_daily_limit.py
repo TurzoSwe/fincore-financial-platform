@@ -1,5 +1,5 @@
+from datetime import UTC
 from datetime import datetime as RealDateTime
-from datetime import timezone
 
 import pytest
 
@@ -35,7 +35,12 @@ class FrozenDateTime(RealDateTime):
 @pytest.mark.asyncio
 async def test_daily_limit_uses_dhaka_day_before_midnight(monkeypatch):
     FrozenDateTime.fixed_now = RealDateTime(
-        2026, 12, 21, 23, 59, 59,
+        2026,
+        12,
+        21,
+        23,
+        59,
+        59,
         tzinfo=transaction_service.DHAKA_TIMEZONE,
     )
 
@@ -63,26 +68,43 @@ async def test_daily_limit_uses_dhaka_day_before_midnight(monkeypatch):
 
     params = db.statement.compile().params
     date_params = [
-        value
-        for value in params.values()
-        if isinstance(value, RealDateTime)
+        value for value in params.values() if isinstance(value, RealDateTime)
     ]
 
-    assert RealDateTime(
-        2026, 12, 20, 18, 0,
-        tzinfo=timezone.utc,
-    ) in date_params
+    assert (
+        RealDateTime(
+            2026,
+            12,
+            20,
+            18,
+            0,
+            tzinfo=UTC,
+        )
+        in date_params
+    )
 
-    assert RealDateTime(
-        2026, 12, 21, 18, 0,
-        tzinfo=timezone.utc,
-    ) in date_params
+    assert (
+        RealDateTime(
+            2026,
+            12,
+            21,
+            18,
+            0,
+            tzinfo=UTC,
+        )
+        in date_params
+    )
 
 
 @pytest.mark.asyncio
 async def test_daily_limit_uses_new_dhaka_day_at_midnight(monkeypatch):
     FrozenDateTime.fixed_now = RealDateTime(
-        2026, 12, 22, 0, 0, 0,
+        2026,
+        12,
+        22,
+        0,
+        0,
+        0,
         tzinfo=transaction_service.DHAKA_TIMEZONE,
     )
 
@@ -110,20 +132,32 @@ async def test_daily_limit_uses_new_dhaka_day_at_midnight(monkeypatch):
 
     params = db.statement.compile().params
     date_params = [
-        value
-        for value in params.values()
-        if isinstance(value, RealDateTime)
+        value for value in params.values() if isinstance(value, RealDateTime)
     ]
 
-    assert RealDateTime(
-        2026, 12, 21, 18, 0,
-        tzinfo=timezone.utc,
-    ) in date_params
+    assert (
+        RealDateTime(
+            2026,
+            12,
+            21,
+            18,
+            0,
+            tzinfo=UTC,
+        )
+        in date_params
+    )
 
-    assert RealDateTime(
-        2026, 12, 22, 18, 0,
-        tzinfo=timezone.utc,
-    ) in date_params
+    assert (
+        RealDateTime(
+            2026,
+            12,
+            22,
+            18,
+            0,
+            tzinfo=UTC,
+        )
+        in date_params
+    )
 
 
 @pytest.mark.asyncio

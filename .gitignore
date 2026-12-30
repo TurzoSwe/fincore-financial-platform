@@ -3,6 +3,9 @@
 .env
 .env.*
 !.env.example
+secrets/
+*.pem
+*.key
 
 # Python virtual environments
 .venv/
@@ -14,8 +17,10 @@ __pycache__/
 *.py[cod]
 *$py.class
 
-# Testing and coverage
+# Testing, linting, and type-checking caches
 .pytest_cache/
+.mypy_cache/
+.ruff_cache/
 .coverage
 htmlcov/
 .tox/
@@ -28,9 +33,19 @@ htmlcov/
 *.log
 logs/
 
-# Backups
+# Backups and local database dumps
 app_backup/
 backups/
+*.backup
+*.dump
+pending_migrations.sql
+pending_only_migrations.sql
+
+# Local audit and export files
+constraint_audit.txt
+migration_audit.txt
+project_code*.txt
+structure.txt
 
 # Build artifacts
 build/
@@ -44,62 +59,3 @@ Thumbs.db
 # Temporary files
 *.tmp
 *.bak
-# Local audit outputs
-constraint_audit.txt
-migration_audit.txt
-# Environment and secrets
-.env
-.env.*
-!.env.example
-*.pem
-*.key
-
-# Python
-.venv/
-venv/
-__pycache__/
-*.py[cod]
-.pytest_cache/
-.mypy_cache/
-.ruff_cache/
-
-# IDE
-.idea/
-.vscode/
-
-# Backups and temporary files
-backups/
-*.backup
-*.dump
-*.log
-pending_migrations.sql
-pending_only_migrations.sql
-
-# Local audit files
-constraint_audit.txt
-migration_audit.txt
-
-# OS
-.DS_Store
-Thumbs.db
-
-.env
-.env.*
-!.env.example
-
-.env
-.env.*
-!.env.example
-
-# Environment secrets
-.env
-.env.*
-!.env.example
-
-# Environment secrets
-.env
-.env.*
-!.env.example
-
-# Docker local secrets
-secrets/

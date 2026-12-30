@@ -1,4 +1,3 @@
-
 import uuid
 from types import SimpleNamespace
 
@@ -24,10 +23,7 @@ class FakeDB:
         self.added.extend(objects)
 
     async def execute(self, statement):
-        rows = [
-            (wallet.id, wallet.user_id)
-            for wallet in self.wallets
-        ]
+        rows = [(wallet.id, wallet.user_id) for wallet in self.wallets]
         return SimpleNamespace(all=lambda: rows)
 
     async def flush(self):
@@ -68,11 +64,7 @@ def prepare_service(monkeypatch, wallets, db=None):
         db.wallets = wallets
 
     async def fake_lock_wallets(db, wallet_ids):
-        return {
-            wallet.id: wallet
-            for wallet in wallets
-            if wallet.id in wallet_ids
-        }
+        return {wallet.id: wallet for wallet in wallets if wallet.id in wallet_ids}
 
     async def fake_check_currency(*args, **kwargs):
         return None
@@ -100,23 +92,14 @@ def prepare_service(monkeypatch, wallets, db=None):
 
 
 def get_ledger_entries(db):
-    return [
-        obj for obj in db.added
-        if isinstance(obj, LedgerEntry)
-    ]
+    return [obj for obj in db.added if isinstance(obj, LedgerEntry)]
 
 
 def assert_ledger_balanced(entries):
-    debits = sum(
-        entry.amount_minor
-        for entry in entries
-        if entry.entry_type == "debit"
-    )
+    debits = sum(entry.amount_minor for entry in entries if entry.entry_type == "debit")
 
     credits = sum(
-        entry.amount_minor
-        for entry in entries
-        if entry.entry_type == "credit"
+        entry.amount_minor for entry in entries if entry.entry_type == "credit"
     )
 
     assert debits == credits
@@ -153,14 +136,12 @@ async def test_deposit_updates_balance_and_ledger(monkeypatch):
     assert entries[1].transaction_id == transaction.id
 
     assert any(
-        entry.account_code == "EXTERNAL_CLEARING"
-        and entry.entry_type == "debit"
+        entry.account_code == "EXTERNAL_CLEARING" and entry.entry_type == "debit"
         for entry in entries
     )
 
     assert any(
-        entry.wallet_id == receiver.id
-        and entry.entry_type == "credit"
+        entry.wallet_id == receiver.id and entry.entry_type == "credit"
         for entry in entries
     )
 
@@ -195,14 +176,12 @@ async def test_withdrawal_updates_balance_and_ledger(monkeypatch):
     assert_ledger_balanced(entries)
 
     assert any(
-        entry.wallet_id == sender.id
-        and entry.entry_type == "debit"
+        entry.wallet_id == sender.id and entry.entry_type == "debit"
         for entry in entries
     )
 
     assert any(
-        entry.account_code == "EXTERNAL_CLEARING"
-        and entry.entry_type == "credit"
+        entry.account_code == "EXTERNAL_CLEARING" and entry.entry_type == "credit"
         for entry in entries
     )
 
@@ -242,14 +221,12 @@ async def test_transfer_updates_both_wallets_and_ledger(monkeypatch):
     assert_ledger_balanced(entries)
 
     assert any(
-        entry.wallet_id == sender.id
-        and entry.entry_type == "debit"
+        entry.wallet_id == sender.id and entry.entry_type == "debit"
         for entry in entries
     )
 
     assert any(
-        entry.wallet_id == receiver.id
-        and entry.entry_type == "credit"
+        entry.wallet_id == receiver.id and entry.entry_type == "credit"
         for entry in entries
     )
 

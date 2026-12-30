@@ -29,9 +29,7 @@ async def get_transaction(
     transaction_id: uuid.UUID,
 ) -> FinancialTransaction | None:
     result = await db.execute(
-        select(FinancialTransaction).where(
-            FinancialTransaction.id == transaction_id
-        )
+        select(FinancialTransaction).where(FinancialTransaction.id == transaction_id)
     )
     return result.scalar_one_or_none()
 
@@ -41,9 +39,7 @@ async def get_transaction_by_reference(
     reference: str,
 ) -> FinancialTransaction | None:
     result = await db.execute(
-        select(FinancialTransaction).where(
-            FinancialTransaction.reference == reference
-        )
+        select(FinancialTransaction).where(FinancialTransaction.reference == reference)
     )
     return result.scalar_one_or_none()
 

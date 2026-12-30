@@ -1,4 +1,3 @@
-
 import pytest
 from sqlalchemy import select
 
@@ -28,31 +27,21 @@ async def test_opening_balance_creates_balanced_ledger_entries(
     assert transaction.sender_wallet_id is None
 
     entries_result = await db.execute(
-        select(LedgerEntry).where(
-            LedgerEntry.transaction_id == transaction.id
-        )
+        select(LedgerEntry).where(LedgerEntry.transaction_id == transaction.id)
     )
 
     entries = list(entries_result.scalars().all())
 
     assert len(entries) == 2
 
-    debit_entries = [
-        entry for entry in entries
-        if entry.entry_type == "debit"
-    ]
+    debit_entries = [entry for entry in entries if entry.entry_type == "debit"]
 
-    credit_entries = [
-        entry for entry in entries
-        if entry.entry_type == "credit"
-    ]
+    credit_entries = [entry for entry in entries if entry.entry_type == "credit"]
 
     assert len(debit_entries) == 1
     assert len(credit_entries) == 1
 
-    assert debit_entries[0].account_code == (
-        "OPENING_BALANCE_CLEARING"
-    )
+    assert debit_entries[0].account_code == ("OPENING_BALANCE_CLEARING")
     assert debit_entries[0].wallet_id is None
     assert debit_entries[0].amount_minor == 10000
 

@@ -1,4 +1,3 @@
-
 import uuid
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
@@ -9,7 +8,6 @@ from app.db.session import get_db
 from app.models.user import User
 from app.schemas.notification import NotificationResponse
 from app.services import notification_service
-
 
 router = APIRouter(
     prefix="/notifications",

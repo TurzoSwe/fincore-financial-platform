@@ -4,7 +4,6 @@ from celery.signals import setup_logging
 from app.core.config import settings
 from app.core.logging import setup_logging as setup_json_logging
 
-
 celery_app = Celery(
     "fincore",
     broker=settings.REDIS_URL,

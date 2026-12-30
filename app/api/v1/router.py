@@ -1,12 +1,11 @@
-﻿
 from fastapi import APIRouter
 
 from app.api.v1.endpoints import (
     auth,
+    notification,
+    transactions,
     users,
     wallets,
-    transactions,
-    notification,
 )
 
 api_router = APIRouter()

@@ -1,6 +1,4 @@
-
 import pytest
-
 from sqlalchemy import delete, select, text, update
 from sqlalchemy.exc import DBAPIError
 
@@ -11,9 +9,7 @@ from app.models.ledger_entry import LedgerEntry
 async def test_ledger_entry_update_is_blocked(db_context):
     db = db_context["db"]
 
-    result = await db.execute(
-        select(LedgerEntry).limit(1)
-    )
+    result = await db.execute(select(LedgerEntry).limit(1))
     ledger_entry = result.scalar_one()
 
     original_id = ledger_entry.id
@@ -28,11 +24,7 @@ async def test_ledger_entry_update_is_blocked(db_context):
 
     await db.rollback()
 
-    result = await db.execute(
-        select(LedgerEntry).where(
-            LedgerEntry.id == original_id
-        )
-    )
+    result = await db.execute(select(LedgerEntry).where(LedgerEntry.id == original_id))
     persisted_entry = result.scalar_one()
 
     assert persisted_entry.amount_minor == original_amount
@@ -42,27 +34,17 @@ async def test_ledger_entry_update_is_blocked(db_context):
 async def test_ledger_entry_delete_is_blocked(db_context):
     db = db_context["db"]
 
-    result = await db.execute(
-        select(LedgerEntry).limit(1)
-    )
+    result = await db.execute(select(LedgerEntry).limit(1))
     ledger_entry = result.scalar_one()
 
     original_id = ledger_entry.id
 
     with pytest.raises(DBAPIError):
-        await db.execute(
-            delete(LedgerEntry).where(
-                LedgerEntry.id == original_id
-            )
-        )
+        await db.execute(delete(LedgerEntry).where(LedgerEntry.id == original_id))
 
     await db.rollback()
 
-    result = await db.execute(
-        select(LedgerEntry).where(
-            LedgerEntry.id == original_id
-        )
-    )
+    result = await db.execute(select(LedgerEntry).where(LedgerEntry.id == original_id))
 
     assert result.scalar_one_or_none() is not None
 
@@ -71,22 +53,16 @@ async def test_ledger_entry_delete_is_blocked(db_context):
 async def test_ledger_entry_truncate_is_blocked(db_context):
     db = db_context["db"]
 
-    result = await db.execute(
-        select(LedgerEntry.id).limit(1)
-    )
+    result = await db.execute(select(LedgerEntry.id).limit(1))
     original_id = result.scalar_one()
 
     with pytest.raises(DBAPIError):
-        await db.execute(
-            text("TRUNCATE TABLE ledger_entries")
-        )
+        await db.execute(text("TRUNCATE TABLE ledger_entries"))
 
     await db.rollback()
 
     result = await db.execute(
-        select(LedgerEntry.id).where(
-            LedgerEntry.id == original_id
-        )
+        select(LedgerEntry.id).where(LedgerEntry.id == original_id)
     )
 
     assert result.scalar_one_or_none() is not None

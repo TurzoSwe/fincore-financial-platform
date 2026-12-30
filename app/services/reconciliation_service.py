@@ -1,4 +1,3 @@
-
 from sqlalchemy import case, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -59,9 +58,7 @@ async def reconcile_wallet_balances(
                         "balance_type": balance_type,
                         "stored_balance_minor": stored_balance,
                         "calculated_balance_minor": calculated_balance,
-                        "difference_minor": (
-                            stored_balance - calculated_balance
-                        ),
+                        "difference_minor": (stored_balance - calculated_balance),
                     }
                 )
 

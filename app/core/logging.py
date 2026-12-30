@@ -1,8 +1,9 @@
-﻿import json
+import json
 import logging
-import os
 import sys
-from datetime import datetime, timezone
+from datetime import UTC, datetime
+
+from app.core.config import settings
 
 
 class JsonFormatter(logging.Formatter):
@@ -10,7 +11,7 @@ class JsonFormatter(logging.Formatter):
         log_entry = {
             "timestamp": datetime.fromtimestamp(
                 record.created,
-                tz=timezone.utc,
+                tz=UTC,
             ).isoformat(),
             "level": record.levelname,
             "logger": record.name,
@@ -18,19 +19,15 @@ class JsonFormatter(logging.Formatter):
         }
 
         if record.exc_info:
-            log_entry["exception"] = self.formatException(
-                record.exc_info
-            )
+            log_entry["exception"] = self.formatException(record.exc_info)
 
         return json.dumps(log_entry, ensure_ascii=False)
 
 
 def setup_logging():
-    log_level = os.getenv("LOG_LEVEL", "INFO").upper()
+    log_level = settings.LOG_LEVEL.upper()
 
-    if log_level not in {
-        "DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"
-    }:
+    if log_level not in {"DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"}:
         raise ValueError("Invalid LOG_LEVEL configuration")
 
     handler = logging.StreamHandler(sys.stdout)

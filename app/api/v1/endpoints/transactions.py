@@ -1,25 +1,20 @@
-
 import uuid
 
 from fastapi import APIRouter, Depends, Header, HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.api.v1.endpoints.auth import (
-    get_current_user,
-    require_admin,
-)
+from app.api.v1.dependencies import require_admin
+from app.api.v1.endpoints.auth import get_current_user
 from app.db.session import get_db
 from app.models.user import User
 from app.schemas.transaction import (
     DepositRequest,
-    WithdrawalRequest,
-    TransferRequest,
-    TransactionResponse,
     ReversalRequest,
+    TransactionResponse,
+    TransferRequest,
+    WithdrawalRequest,
 )
-from app.services import transaction_service
-from app.services import reversal_service
-
+from app.services import reversal_service, transaction_service
 
 router = APIRouter(
     prefix="/transactions",
@@ -27,7 +22,7 @@ router = APIRouter(
 )
 
 
-def _handle_transaction_error(exc):
+def _handle_transaction_error(exc: ValueError):
     if isinstance(
         exc,
         transaction_service.IdempotencyConflictError,
@@ -37,13 +32,22 @@ def _handle_transaction_error(exc):
             detail=str(exc),
         )
 
+    if isinstance(
+        exc,
+        transaction_service.WalletNotFoundError,
+    ):
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=str(exc),
+        )
+
     raise HTTPException(
         status_code=status.HTTP_400_BAD_REQUEST,
         detail=str(exc),
     )
 
 
-def _validate_idempotency_header(idempotency_key):
+def _validate_idempotency_header(idempotency_key: str | None):
     if idempotency_key is None:
         return
 
@@ -54,10 +58,7 @@ def _validate_idempotency_header(idempotency_key):
     ):
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail=(
-                "Idempotency-Key must contain "
-                "1 to 128 printable characters."
-            ),
+            detail="Idempotency-Key must contain 1 to 128 printable characters.",
         )
 
 
@@ -172,16 +173,16 @@ async def reverse_transaction(
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail=str(exc),
-        )
+        ) from exc
 
     except reversal_service.ReversalConflictError as exc:
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
             detail=str(exc),
-        )
+        ) from exc
 
     except ValueError as exc:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail=str(exc),
-        )
+        ) from exc

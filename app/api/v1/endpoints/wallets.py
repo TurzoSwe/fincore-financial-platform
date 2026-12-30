@@ -1,4 +1,4 @@
-﻿import uuid
+import uuid
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -13,7 +13,6 @@ from app.schemas.wallet import (
     WalletStatusUpdate,
 )
 from app.services import wallet_service
-
 
 router = APIRouter(prefix="/wallets", tags=["Wallets"])
 
@@ -38,7 +37,7 @@ async def create_wallet(
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
             detail=str(exc),
-        )
+        ) from exc
 
 
 @router.get("/", response_model=list[WalletResponse])
@@ -80,15 +79,14 @@ async def change_wallet_status(
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    if data.status == "active":
-        if current_user.role != "admin":
-            raise HTTPException(
-                status_code=status.HTTP_403_FORBIDDEN,
-                detail="Only administrators can unfreeze wallets.",
-            )
+    if data.status == "active" and current_user.role != "admin":
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Only administrators can unfreeze wallets.",
+        )
 
+    if current_user.role == "admin":
         wallet = await db.get(Wallet, wallet_id)
-
     else:
         wallet = await wallet_service.get_wallet(
             db,

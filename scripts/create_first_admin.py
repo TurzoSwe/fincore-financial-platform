@@ -1,12 +1,11 @@
-
 import asyncio
 import getpass
 
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 
-from app.core.security import hash_password
 from app.core.config import settings
+from app.core.security import hash_password
 from app.db.session import AsyncSessionLocal, engine
 from app.models.user import User
 
@@ -54,7 +53,6 @@ async def create_first_admin():
     try:
         async with AsyncSessionLocal() as db:
             async with db.begin():
-
                 existing_admin = await db.execute(
                     select(User.id).where(User.role == "admin").limit(1)
                 )

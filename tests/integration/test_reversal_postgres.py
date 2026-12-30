@@ -1,4 +1,3 @@
-
 import uuid
 
 import pytest
@@ -55,9 +54,7 @@ async def test_successful_transfer_reversal(db_context):
     assert receiver.available_balance_minor == 2000
 
     result = await db.execute(
-        select(LedgerEntry).where(
-            LedgerEntry.transaction_id == reversal.id
-        )
+        select(LedgerEntry).where(LedgerEntry.transaction_id == reversal.id)
     )
 
     reversal_entries = list(result.scalars().all())
@@ -65,15 +62,11 @@ async def test_successful_transfer_reversal(db_context):
     assert len(reversal_entries) == 2
 
     debit_total = sum(
-        entry.amount_minor
-        for entry in reversal_entries
-        if entry.entry_type == "debit"
+        entry.amount_minor for entry in reversal_entries if entry.entry_type == "debit"
     )
 
     credit_total = sum(
-        entry.amount_minor
-        for entry in reversal_entries
-        if entry.entry_type == "credit"
+        entry.amount_minor for entry in reversal_entries if entry.entry_type == "credit"
     )
 
     assert debit_total == credit_total == 1000
@@ -102,9 +95,7 @@ async def test_duplicate_reversal_is_rejected(db_context):
         reason="First reversal",
     )
 
-    with pytest.raises(
-        reversal_service.ReversalConflictError
-    ):
+    with pytest.raises(reversal_service.ReversalConflictError):
         await reversal_service.reverse_transaction(
             db=db,
             transaction_id=original.id,
@@ -128,9 +119,7 @@ async def test_opening_balance_cannot_be_reversed(db_context):
 
     opening_balance = result.scalar_one()
 
-    with pytest.raises(
-        reversal_service.ReversalConflictError
-    ):
+    with pytest.raises(reversal_service.ReversalConflictError):
         await reversal_service.reverse_transaction(
             db=db,
             transaction_id=opening_balance.id,
@@ -146,9 +135,7 @@ async def test_nonexistent_transaction_reversal_returns_not_found(
     db = db_context["db"]
     user = db_context["user"]
 
-    with pytest.raises(
-        reversal_service.TransactionNotFoundError
-    ):
+    with pytest.raises(reversal_service.TransactionNotFoundError):
         await reversal_service.reverse_transaction(
             db=db,
             transaction_id=uuid.uuid4(),

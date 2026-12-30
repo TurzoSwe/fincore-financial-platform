@@ -4,8 +4,8 @@ import pytest
 
 from app.services.transaction_service import (
     MAX_BIGINT,
-    _validate_amount,
     _check_balance_capacity,
+    _validate_amount,
 )
 
 

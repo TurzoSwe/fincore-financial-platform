@@ -1,4 +1,3 @@
-
 import asyncio
 import uuid
 
@@ -10,19 +9,14 @@ from sqlalchemy.ext.asyncio import (
     create_async_engine,
 )
 
+import app.models  # noqa: F401
 from app.core.config import settings
-
-from app.models.user import User
-from app.models.currency import Currency
-from app.models.wallet import Wallet
-from app.models.financial_transaction import FinancialTransaction
 from app.models.notification import Notification
 
 
 async def _process_notification(
     notification_id: uuid.UUID,
 ) -> str:
-
     database_url = URL.create(
         drivername="postgresql+asyncpg",
         username=settings.DB_USER,
@@ -81,10 +75,7 @@ async def _process_notification(
 def process_notification(self, notification_id: str) -> dict:
     try:
         notification_uuid = uuid.UUID(notification_id)
-
-        result = asyncio.run(
-            _process_notification(notification_uuid)
-        )
+        result = asyncio.run(_process_notification(notification_uuid))
 
         return {
             "status": result,
@@ -92,4 +83,4 @@ def process_notification(self, notification_id: str) -> dict:
         }
 
     except Exception as exc:
-        raise self.retry(exc=exc)
+        raise self.retry(exc=exc) from exc

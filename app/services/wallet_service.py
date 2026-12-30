@@ -1,4 +1,3 @@
-﻿
 import uuid
 
 from sqlalchemy.exc import IntegrityError

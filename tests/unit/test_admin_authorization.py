@@ -1,13 +1,10 @@
-
 import asyncio
 
 import pytest
 from fastapi import HTTPException
 
-from app.api.v1.endpoints.auth import (
-    get_current_user,
-    require_admin,
-)
+from app.api.v1.dependencies import require_admin
+from app.api.v1.endpoints.auth import get_current_user
 
 
 class FakeUser:

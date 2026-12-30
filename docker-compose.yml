@@ -1,4 +1,4 @@
-﻿services:
+services:
   db:
     image: postgres:18-alpine
     container_name: fincore-postgres
@@ -34,13 +34,44 @@
     networks:
       - fincore-network
 
+  migrate:
+    image: fincore-app:local
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: fincore-migrate
+    restart: "no"
+    command: ["alembic", "upgrade", "head"]
+    environment:
+      ENV: ${ENV:-production}
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+      DB_HOST: db
+      DB_PORT: 5432
+      DB_NAME: ${DB_NAME:?DB_NAME is required}
+      DB_USER: ${DB_USER:?DB_USER is required}
+      DB_PASSWORD_FILE: /run/secrets/db_password
+      SECRET_KEY_FILE: /run/secrets/secret_key
+    secrets:
+      - db_password
+      - secret_key
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      disable: true
+    networks:
+      - fincore-network
+
   api:
+    image: fincore-app:local
     build:
       context: .
       dockerfile: Dockerfile
     container_name: fincore-api
     restart: unless-stopped
     environment:
+      ENV: ${ENV:-production}
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
       DB_HOST: db
       DB_PORT: 5432
       DB_NAME: ${DB_NAME:?DB_NAME is required}
@@ -59,6 +90,8 @@
         condition: service_healthy
       redis:
         condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
     healthcheck:
       test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8000/health"]
       interval: 30s
@@ -69,6 +102,7 @@
       - fincore-network
 
   worker:
+    image: fincore-app:local
     build:
       context: .
       dockerfile: Dockerfile
@@ -76,6 +110,8 @@
     restart: unless-stopped
     command: ["celery", "-A", "app.core.celery_app:celery_app", "worker", "--loglevel=INFO", "--concurrency=2", "-n", "fincore_worker@%h"]
     environment:
+      ENV: ${ENV:-production}
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
       DB_HOST: db
       DB_PORT: 5432
       DB_NAME: ${DB_NAME:?DB_NAME is required}
@@ -92,6 +128,8 @@
         condition: service_healthy
       redis:
         condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
     healthcheck:
       disable: true
     networks:

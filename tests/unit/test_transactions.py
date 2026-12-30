@@ -1,14 +1,13 @@
-
 import uuid
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from types import SimpleNamespace
 
 import pytest
 from fastapi.testclient import TestClient
 
-from app.main import app
-from app.db.session import get_db
 from app.api.v1.endpoints.auth import get_current_user
+from app.db.session import get_db
+from app.main import app
 from app.services import transaction_service
 
 
@@ -30,8 +29,8 @@ def client():
         sender_wallet_id=sender_wallet_id,
         receiver_wallet_id=receiver_wallet_id,
         description="Test transaction",
-        created_at=datetime.now(timezone.utc),
-        updated_at=datetime.now(timezone.utc),
+        created_at=datetime.now(UTC),
+        updated_at=datetime.now(UTC),
     )
 
     class FakeDB:
@@ -200,8 +199,6 @@ def test_transfer_service_error_returns_400(client, monkeypatch):
 
     assert response.status_code == 400
     assert response.json()["detail"] == "Insufficient wallet balance."
-
-
 
 
 def test_deposit_api_passes_idempotency_key(client, monkeypatch):

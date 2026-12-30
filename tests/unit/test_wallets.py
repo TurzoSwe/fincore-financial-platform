@@ -1,14 +1,13 @@
-
 import uuid
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from types import SimpleNamespace
 
 import pytest
 from fastapi.testclient import TestClient
 
-from app.main import app
-from app.db.session import get_db
 from app.api.v1.endpoints.auth import get_current_user
+from app.db.session import get_db
+from app.main import app
 from app.services import wallet_service
 
 
@@ -22,7 +21,7 @@ def client():
     user_id = uuid.uuid4()
     wallet_id = uuid.uuid4()
 
-    user = SimpleNamespace(id=user_id)
+    user = SimpleNamespace(id=user_id, role="customer")
 
     wallet = SimpleNamespace(
         id=wallet_id,
@@ -32,8 +31,8 @@ def client():
         ledger_balance_minor=0,
         available_balance_minor=0,
         daily_limit_minor=1000000,
-        created_at=datetime.now(timezone.utc),
-        updated_at=datetime.now(timezone.utc),
+        created_at=datetime.now(UTC),
+        updated_at=datetime.now(UTC),
     )
 
     async def fake_db():

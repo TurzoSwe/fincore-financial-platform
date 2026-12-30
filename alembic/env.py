@@ -1,21 +1,14 @@
-﻿
 import asyncio
 from logging.config import fileConfig
 
-from alembic import context
 from sqlalchemy import URL, pool
 from sqlalchemy.engine import Connection
 from sqlalchemy.ext.asyncio import async_engine_from_config
 
+import app.models  # noqa: F401
+from alembic import context
 from app.core.config import settings
 from app.db.base import Base
-
-from app.models.user import User
-from app.models.currency import Currency
-from app.models.wallet import Wallet
-from app.models.financial_transaction import FinancialTransaction
-from app.models.ledger_entry import LedgerEntry
-from app.models.notification import Notification
 
 config = context.config
 

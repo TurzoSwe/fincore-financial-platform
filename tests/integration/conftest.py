@@ -1,4 +1,3 @@
-
 import os
 import uuid
 
@@ -13,11 +12,11 @@ from sqlalchemy.ext.asyncio import (
 )
 
 from app.models.currency import Currency
-from app.models.user import User
-from app.models.wallet import Wallet
 from app.models.financial_transaction import FinancialTransaction
 from app.models.ledger_entry import LedgerEntry
 from app.models.notification import Notification
+from app.models.user import User
+from app.models.wallet import Wallet
 from app.services.opening_balance_service import create_opening_balance
 
 
@@ -28,10 +27,7 @@ async def db_context():
     database_name = os.getenv("DB_NAME")
 
     if database_name != "fincore_test_db":
-        pytest.fail(
-            "SAFETY STOP: Integration tests require "
-            "DB_NAME=fincore_test_db."
-        )
+        pytest.fail("SAFETY STOP: Integration tests require DB_NAME=fincore_test_db.")
 
     database_url = URL.create(
         drivername="postgresql+asyncpg",
@@ -117,9 +113,7 @@ async def db_context():
                 db=db,
                 wallet_id=sender.id,
                 amount_minor=10000,
-                source_reference=(
-                    f"TEST-SEED-SENDER-{uuid.uuid4().hex}"
-                ),
+                source_reference=(f"TEST-SEED-SENDER-{uuid.uuid4().hex}"),
                 reason="Integration test starting balance",
             )
 
@@ -127,9 +121,7 @@ async def db_context():
                 db=db,
                 wallet_id=receiver.id,
                 amount_minor=2000,
-                source_reference=(
-                    f"TEST-SEED-RECEIVER-{uuid.uuid4().hex}"
-                ),
+                source_reference=(f"TEST-SEED-RECEIVER-{uuid.uuid4().hex}"),
                 reason="Integration test starting balance",
             )
 
@@ -150,30 +142,17 @@ async def db_context():
             if wallet_ids:
                 try:
                     await db.execute(
-                        text(
-                            "ALTER TABLE ledger_entries "
-                            "DISABLE TRIGGER USER"
-                        )
+                        text("ALTER TABLE ledger_entries DISABLE TRIGGER USER")
                     )
 
                     transactions_result = await db.execute(
                         select(FinancialTransaction.id).where(
-                            (
-                                FinancialTransaction.sender_wallet_id.in_(
-                                    wallet_ids
-                                )
-                            )
-                            | (
-                                FinancialTransaction.receiver_wallet_id.in_(
-                                    wallet_ids
-                                )
-                            )
+                            (FinancialTransaction.sender_wallet_id.in_(wallet_ids))
+                            | (FinancialTransaction.receiver_wallet_id.in_(wallet_ids))
                         )
                     )
 
-                    transaction_ids = list(
-                        transactions_result.scalars().all()
-                    )
+                    transaction_ids = list(transactions_result.scalars().all())
 
                     if transaction_ids:
                         reversal_result = await db.execute(
@@ -184,65 +163,42 @@ async def db_context():
                             )
                         )
 
-                        reversal_ids = list(
-                            reversal_result.scalars().all()
-                        )
+                        reversal_ids = list(reversal_result.scalars().all())
 
-                        all_transaction_ids = (
-                            transaction_ids + reversal_ids
-                        )
+                        all_transaction_ids = transaction_ids + reversal_ids
 
                         await db.execute(
                             delete(Notification).where(
-                                Notification.transaction_id.in_(
-                                    all_transaction_ids
-                                )
+                                Notification.transaction_id.in_(all_transaction_ids)
                             )
                         )
 
                         await db.execute(
                             delete(LedgerEntry).where(
-                                LedgerEntry.transaction_id.in_(
-                                    all_transaction_ids
-                                )
+                                LedgerEntry.transaction_id.in_(all_transaction_ids)
                             )
                         )
 
                         if reversal_ids:
                             await db.execute(
                                 delete(FinancialTransaction).where(
-                                    FinancialTransaction.id.in_(
-                                        reversal_ids
-                                    )
+                                    FinancialTransaction.id.in_(reversal_ids)
                                 )
                             )
 
                         await db.execute(
                             delete(FinancialTransaction).where(
-                                FinancialTransaction.id.in_(
-                                    transaction_ids
-                                )
+                                FinancialTransaction.id.in_(transaction_ids)
                             )
                         )
 
-                    await db.execute(
-                        delete(Wallet).where(
-                            Wallet.id.in_(wallet_ids)
-                        )
-                    )
+                    await db.execute(delete(Wallet).where(Wallet.id.in_(wallet_ids)))
 
                     if user_ids:
-                        await db.execute(
-                            delete(User).where(
-                                User.id.in_(user_ids)
-                            )
-                        )
+                        await db.execute(delete(User).where(User.id.in_(user_ids)))
 
                     await db.execute(
-                        text(
-                            "ALTER TABLE ledger_entries "
-                            "ENABLE TRIGGER USER"
-                        )
+                        text("ALTER TABLE ledger_entries ENABLE TRIGGER USER")
                     )
 
                     await db.commit()

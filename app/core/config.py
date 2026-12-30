@@ -1,71 +1,90 @@
-﻿import os
 from pathlib import Path
+from typing import Literal, Self
 
-from dotenv import load_dotenv
+from pydantic import model_validator
+from pydantic_settings import BaseSettings, SettingsConfigDict
 
-load_dotenv()
 
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(
+        env_file=".env",
+        env_file_encoding="utf-8",
+        extra="ignore",
+    )
 
-class Settings:
-    def __init__(self):
-        self.PROJECT_NAME = "FinCore"
-        self.API_V1_PREFIX = "/api/v1"
+    PROJECT_NAME: str = "FinCore"
+    API_V1_PREFIX: str = "/api/v1"
+    ENV: Literal["development", "staging", "production", "test"] = "development"
+    LOG_LEVEL: Literal["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"] = "INFO"
 
-        self.DB_HOST = os.getenv("DB_HOST", "localhost").strip()
-        self.DB_PORT = self._read_int("DB_PORT", 5432)
-        self.DB_NAME = os.getenv("DB_NAME", "fintech_db").strip()
-        self.DB_USER = os.getenv("DB_USER", "postgres").strip()
-        self.DB_PASSWORD = self._read_secret("DB_PASSWORD")
+    DB_HOST: str = "localhost"
+    DB_PORT: int = 5432
+    DB_NAME: str = "fintech_db"
+    DB_USER: str = "postgres"
+    DB_PASSWORD: str | None = None
+    DB_PASSWORD_FILE: str | None = None
 
-        self.SECRET_KEY = self._read_secret("SECRET_KEY", default="")
+    SECRET_KEY: str = ""
+    SECRET_KEY_FILE: str | None = None
+
+    # Redis and Celery
+    REDIS_URL: str = "redis://127.0.0.1:6379/0"
+    CELERY_RESULT_BACKEND: str = "redis://127.0.0.1:6379/1"
+
+    @model_validator(mode="after")
+    def _validate_and_load_secrets(self) -> Self:
+        self.DB_HOST = self.DB_HOST.strip()
+        self.DB_NAME = self.DB_NAME.strip()
+        self.DB_USER = self.DB_USER.strip()
+        self.REDIS_URL = self.REDIS_URL.strip()
+        self.CELERY_RESULT_BACKEND = self.CELERY_RESULT_BACKEND.strip()
+
+        self.DB_PASSWORD = self._resolve_secret(
+            "DB_PASSWORD",
+            self.DB_PASSWORD,
+            self.DB_PASSWORD_FILE,
+        )
+
+        secret_key = self._resolve_secret(
+            "SECRET_KEY",
+            self.SECRET_KEY,
+            self.SECRET_KEY_FILE,
+        )
+        self.SECRET_KEY = secret_key if secret_key is not None else ""
+
         if len(self.SECRET_KEY) < 32:
-            raise RuntimeError(
+            raise ValueError(
                 "SECRET_KEY must be configured with at least 32 characters"
             )
 
-        # Redis and Celery
-        self.REDIS_URL = os.getenv(
-            "REDIS_URL",
-            "redis://127.0.0.1:6379/0",
-        ).strip()
+        return self
 
-        self.CELERY_RESULT_BACKEND = os.getenv(
-            "CELERY_RESULT_BACKEND",
-            "redis://127.0.0.1:6379/1",
-        ).strip()
+    def _resolve_secret(
+        self,
+        name: str,
+        env_value: str | None,
+        file_path: str | None,
+    ) -> str | None:
+        env_is_set = name in self.model_fields_set and env_value is not None
+        file_is_set = (
+            f"{name}_FILE" in self.model_fields_set
+            and file_path is not None
+            and bool(file_path.strip())
+        )
 
-    @staticmethod
-    def _read_secret(name: str, default: str | None = None) -> str | None:
-        env_value = os.getenv(name)
-        file_path = os.getenv(f"{name}_FILE")
+        if env_is_set and file_is_set:
+            raise ValueError(f"Configure only one of {name} or {name}_FILE")
 
-        if env_value is not None and file_path is not None:
-            raise RuntimeError(
-                f"Configure only one of {name} or {name}_FILE"
-            )
-
-        if file_path is not None:
-            path = Path(file_path)
-
+        if file_is_set and file_path is not None:
+            path = Path(file_path.strip())
             try:
                 return path.read_text(encoding="utf-8").rstrip("\r\n")
             except OSError as exc:
-                raise RuntimeError(
+                raise ValueError(
                     f"Unable to read secret file configured by {name}_FILE"
                 ) from exc
 
-        if env_value is not None:
-            return env_value
-
-        return default
-
-    @staticmethod
-    def _read_int(name: str, default: int) -> int:
-        value = os.getenv(name, str(default)).strip()
-        try:
-            return int(value)
-        except ValueError as exc:
-            raise RuntimeError(f"{name} must be a valid integer") from exc
+        return env_value
 
 
 settings = Settings()

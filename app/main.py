@@ -1,9 +1,9 @@
 ﻿from contextlib import asynccontextmanager
 
-from fastapi import FastAPI, Request, HTTPException
-from sqlalchemy import text
+from fastapi import FastAPI, HTTPException, Request, Response
 from slowapi import _rate_limit_exceeded_handler
 from slowapi.errors import RateLimitExceeded
+from sqlalchemy import text
 
 from app.api.v1.router import api_router
 from app.core.config import settings
@@ -11,7 +11,6 @@ from app.core.exceptions import register_exception_handlers
 from app.core.logging import setup_logging
 from app.core.rate_limiter import limiter
 from app.db.session import engine
-
 
 setup_logging()
 
@@ -24,6 +23,12 @@ async def lifespan(app: FastAPI):
         await engine.dispose()
 
 
+def rate_limit_exceeded_handler(request: Request, exc: Exception) -> Response:
+    if not isinstance(exc, RateLimitExceeded):
+        raise exc
+    return _rate_limit_exceeded_handler(request, exc)
+
+
 app = FastAPI(
     title=settings.PROJECT_NAME,
     description="Digital Wallet and Financial Transaction Platform",
@@ -32,10 +37,7 @@ app = FastAPI(
 )
 
 app.state.limiter = limiter
-app.add_exception_handler(
-    RateLimitExceeded,
-    _rate_limit_exceeded_handler,
-)
+app.add_exception_handler(RateLimitExceeded, rate_limit_exceeded_handler)
 
 register_exception_handlers(app)
 
@@ -64,14 +66,14 @@ async def readiness_check():
             "database": "connected",
         }
 
-    except Exception:
+    except Exception as exc:
         raise HTTPException(
             status_code=503,
             detail={
                 "status": "not_ready",
                 "database": "unavailable",
             },
-        )
+        ) from exc
 
 
 app.include_router(

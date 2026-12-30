@@ -1,4 +1,3 @@
-
 import asyncio
 
 import pytest
@@ -34,25 +33,17 @@ async def test_concurrent_withdrawals_prevent_overdraft(db_context):
     )
 
     successful_transactions = [
-        result
-        for result in results
-        if isinstance(result, FinancialTransaction)
+        result for result in results if isinstance(result, FinancialTransaction)
     ]
 
-    failed_requests = [
-        result
-        for result in results
-        if isinstance(result, ValueError)
-    ]
+    failed_requests = [result for result in results if isinstance(result, ValueError)]
 
     assert len(successful_transactions) == 1
     assert len(failed_requests) == 1
 
     async with session_factory() as session:
         wallet_result = await session.execute(
-            select(Wallet).where(
-                Wallet.id == sender_wallet_id
-            )
+            select(Wallet).where(Wallet.id == sender_wallet_id)
         )
         wallet = wallet_result.scalar_one()
 
@@ -61,8 +52,7 @@ async def test_concurrent_withdrawals_prevent_overdraft(db_context):
 
         transaction_count_result = await session.execute(
             select(func.count(FinancialTransaction.id)).where(
-                FinancialTransaction.sender_wallet_id
-                == sender_wallet_id,
+                FinancialTransaction.sender_wallet_id == sender_wallet_id,
                 FinancialTransaction.transaction_type == "withdrawal",
                 FinancialTransaction.status == "completed",
             )
@@ -75,9 +65,7 @@ async def test_concurrent_withdrawals_prevent_overdraft(db_context):
         transaction_id = successful_transactions[0].id
 
         ledger_result = await session.execute(
-            select(LedgerEntry).where(
-                LedgerEntry.transaction_id == transaction_id
-            )
+            select(LedgerEntry).where(LedgerEntry.transaction_id == transaction_id)
         )
 
         entries = list(ledger_result.scalars().all())
@@ -85,15 +73,11 @@ async def test_concurrent_withdrawals_prevent_overdraft(db_context):
         assert len(entries) == 2
 
         debit_total = sum(
-            entry.amount_minor
-            for entry in entries
-            if entry.entry_type == "debit"
+            entry.amount_minor for entry in entries if entry.entry_type == "debit"
         )
 
         credit_total = sum(
-            entry.amount_minor
-            for entry in entries
-            if entry.entry_type == "credit"
+            entry.amount_minor for entry in entries if entry.entry_type == "credit"
         )
 
         assert debit_total == 7000

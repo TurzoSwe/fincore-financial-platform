@@ -1,9 +1,7 @@
-
 import uuid
 from datetime import datetime
 
 from pydantic import BaseModel, ConfigDict, Field
-
 
 MAX_BIGINT = 9_223_372_036_854_775_807
 
@@ -62,10 +60,6 @@ class TransactionResponse(BaseModel):
     description: str | None
     created_at: datetime
     updated_at: datetime
-
-
-
-from pydantic import BaseModel, Field, ConfigDict
 
 
 class ReversalRequest(BaseModel):

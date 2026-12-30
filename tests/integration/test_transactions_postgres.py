@@ -1,4 +1,3 @@
-
 import pytest
 from sqlalchemy import select
 
@@ -18,23 +17,15 @@ async def get_wallet(db, wallet_id):
 
 async def get_entries(db, transaction_id):
     result = await db.execute(
-        select(LedgerEntry).where(
-            LedgerEntry.transaction_id == transaction_id
-        )
+        select(LedgerEntry).where(LedgerEntry.transaction_id == transaction_id)
     )
     return list(result.scalars().all())
 
 
 def assert_balanced(entries, expected_amount):
-    debits = sum(
-        entry.amount_minor
-        for entry in entries
-        if entry.entry_type == "debit"
-    )
+    debits = sum(entry.amount_minor for entry in entries if entry.entry_type == "debit")
     credits = sum(
-        entry.amount_minor
-        for entry in entries
-        if entry.entry_type == "credit"
+        entry.amount_minor for entry in entries if entry.entry_type == "credit"
     )
 
     assert debits == credits == expected_amount
@@ -69,14 +60,12 @@ async def test_postgres_deposit(db_context):
     assert_balanced(entries, 2500)
 
     assert any(
-        entry.account_code == "EXTERNAL_CLEARING"
-        and entry.entry_type == "debit"
+        entry.account_code == "EXTERNAL_CLEARING" and entry.entry_type == "debit"
         for entry in entries
     )
 
     assert any(
-        entry.wallet_id == receiver_id
-        and entry.entry_type == "credit"
+        entry.wallet_id == receiver_id and entry.entry_type == "credit"
         for entry in entries
     )
 
@@ -107,14 +96,12 @@ async def test_postgres_withdrawal(db_context):
     assert_balanced(entries, 3000)
 
     assert any(
-        entry.wallet_id == sender_id
-        and entry.entry_type == "debit"
+        entry.wallet_id == sender_id and entry.entry_type == "debit"
         for entry in entries
     )
 
     assert any(
-        entry.account_code == "EXTERNAL_CLEARING"
-        and entry.entry_type == "credit"
+        entry.account_code == "EXTERNAL_CLEARING" and entry.entry_type == "credit"
         for entry in entries
     )
 
@@ -151,14 +138,12 @@ async def test_postgres_transfer(db_context):
     assert_balanced(entries, 2000)
 
     assert any(
-        entry.wallet_id == sender_id
-        and entry.entry_type == "debit"
+        entry.wallet_id == sender_id and entry.entry_type == "debit"
         for entry in entries
     )
 
     assert any(
-        entry.wallet_id == receiver_id
-        and entry.entry_type == "credit"
+        entry.wallet_id == receiver_id and entry.entry_type == "credit"
         for entry in entries
     )
 

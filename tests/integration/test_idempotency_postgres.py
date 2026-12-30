@@ -1,4 +1,3 @@
-
 import asyncio
 
 import pytest
@@ -8,7 +7,6 @@ from app.models.financial_transaction import FinancialTransaction
 from app.models.ledger_entry import LedgerEntry
 from app.models.wallet import Wallet
 from app.services import transaction_service
-
 
 pytestmark = pytest.mark.asyncio
 
@@ -100,9 +98,7 @@ async def test_same_key_different_request_returns_conflict(db_context):
     first_transaction_id = first.id
     first_amount = first.amount_minor
 
-    with pytest.raises(
-        transaction_service.IdempotencyConflictError
-    ):
+    with pytest.raises(transaction_service.IdempotencyConflictError):
         await transaction_service.create_deposit(
             db=db,
             user_id=user_id,
@@ -154,10 +150,7 @@ async def test_concurrent_same_key_creates_only_one_transaction(db_context):
     async with session_factory() as db:
         refreshed_wallet = await get_wallet(db, wallet_id)
 
-        assert (
-            refreshed_wallet.available_balance_minor
-            == original_balance + 1500
-        )
+        assert refreshed_wallet.available_balance_minor == original_balance + 1500
 
         assert await count_transactions(db, user_id, key) == 1
 

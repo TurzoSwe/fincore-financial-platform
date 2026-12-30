@@ -1,8 +1,7 @@
-
 import pytest
 from pydantic import ValidationError
 
-from app.schemas.auth import RegisterRequest, LoginRequest
+from app.schemas.auth import LoginRequest, RegisterRequest
 
 
 def test_register_rejects_short_password():

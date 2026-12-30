@@ -1,4 +1,3 @@
-
 from sqlalchemy import URL
 from sqlalchemy.ext.asyncio import (
     AsyncSession,
@@ -7,7 +6,6 @@ from sqlalchemy.ext.asyncio import (
 )
 
 from app.core.config import settings
-
 
 database_url = URL.create(
     drivername="postgresql+asyncpg",

@@ -1,6 +1,4 @@
-
 import pytest
-
 from fastapi import HTTPException
 from fastapi.security import HTTPAuthorizationCredentials
 from sqlalchemy import func, select
@@ -31,9 +29,7 @@ async def test_user_deactivation_preserves_financial_history_and_revokes_access(
 
     # Record the existing ledger entry count.
     ledger_count_before = await db.scalar(
-        select(func.count(LedgerEntry.id)).where(
-            LedgerEntry.wallet_id == wallet.id
-        )
+        select(func.count(LedgerEntry.id)).where(LedgerEntry.wallet_id == wallet.id)
     )
 
     assert ledger_count_before > 0
@@ -58,9 +54,7 @@ async def test_user_deactivation_preserves_financial_history_and_revokes_access(
 
     # Confirm ledger history is unchanged.
     ledger_count_after = await db.scalar(
-        select(func.count(LedgerEntry.id)).where(
-            LedgerEntry.wallet_id == wallet.id
-        )
+        select(func.count(LedgerEntry.id)).where(LedgerEntry.wallet_id == wallet.id)
     )
 
     assert ledger_count_after == ledger_count_before

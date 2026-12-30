@@ -1,4 +1,4 @@
-﻿from app.core.logging import JsonFormatter
+from app.core.logging import JsonFormatter
 
 
 class UvicornJsonFormatter(JsonFormatter):

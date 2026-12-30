@@ -1,4 +1,3 @@
-
 import uuid
 
 from sqlalchemy import select
@@ -9,10 +8,9 @@ from app.models.financial_transaction import FinancialTransaction
 from app.models.ledger_entry import LedgerEntry
 from app.models.wallet import Wallet
 from app.services.transaction_service import (
-    generate_reference,
     _save_transaction,
+    generate_reference,
 )
-
 
 MAX_BIGINT = 9_223_372_036_854_775_807
 
@@ -53,9 +51,7 @@ async def create_opening_balance(
             raise ValueError("Opening balance reason is too long.")
 
         wallet_result = await db.execute(
-            select(Wallet)
-            .where(Wallet.id == wallet_id)
-            .with_for_update()
+            select(Wallet).where(Wallet.id == wallet_id).with_for_update()
         )
         wallet = wallet_result.scalar_one_or_none()
 
@@ -65,10 +61,7 @@ async def create_opening_balance(
         if wallet.status != "active":
             raise ValueError("Opening balance requires an active wallet.")
 
-        if (
-            wallet.ledger_balance_minor != 0
-            or wallet.available_balance_minor != 0
-        ):
+        if wallet.ledger_balance_minor != 0 or wallet.available_balance_minor != 0:
             raise ValueError("Opening balance requires a zero-balance wallet.")
 
         currency = await db.get(Currency, wallet.currency)
@@ -77,9 +70,7 @@ async def create_opening_balance(
             raise ValueError("Wallet currency is unavailable.")
 
         existing_entries = await db.execute(
-            select(LedgerEntry.id)
-            .where(LedgerEntry.wallet_id == wallet.id)
-            .limit(1)
+            select(LedgerEntry.id).where(LedgerEntry.wallet_id == wallet.id).limit(1)
         )
 
         if existing_entries.scalar_one_or_none() is not None:
@@ -115,8 +106,7 @@ async def create_opening_balance(
             sender_wallet_id=None,
             receiver_wallet_id=wallet.id,
             description=(
-                f"Opening balance | source={source_reference} "
-                f"| reason={reason}"
+                f"Opening balance | source={source_reference} | reason={reason}"
             ),
         )
 

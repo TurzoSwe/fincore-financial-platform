@@ -1,4 +1,4 @@
-﻿from datetime import datetime
+from datetime import datetime
 from uuid import UUID
 
 from pydantic import (
@@ -70,5 +70,6 @@ class AuthUserResponse(BaseModel):
     id: UUID
     name: str
     email: str
+    role: str
     is_active: bool
     created_at: datetime

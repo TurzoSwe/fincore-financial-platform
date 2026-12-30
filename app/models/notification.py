@@ -1,4 +1,3 @@
-
 import uuid
 from datetime import datetime
 
@@ -8,8 +7,8 @@ from sqlalchemy import (
     ForeignKey,
     String,
     Text,
-    Uuid,
     UniqueConstraint,
+    Uuid,
     func,
 )
 from sqlalchemy.orm import Mapped, mapped_column

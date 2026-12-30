@@ -2,7 +2,7 @@ import hashlib
 import json
 import logging
 import secrets
-from datetime import datetime, time, timedelta, timezone
+from datetime import UTC, datetime, time, timedelta
 from zoneinfo import ZoneInfo
 
 from sqlalchemy import func, select
@@ -10,11 +10,10 @@ from sqlalchemy.exc import IntegrityError
 
 from app.core.celery_app import celery_app
 from app.models.currency import Currency
-from app.models.wallet import Wallet
 from app.models.financial_transaction import FinancialTransaction
 from app.models.ledger_entry import LedgerEntry
 from app.models.notification import Notification
-
+from app.models.wallet import Wallet
 
 logger = logging.getLogger(__name__)
 
@@ -24,6 +23,10 @@ DHAKA_TIMEZONE = ZoneInfo("Asia/Dhaka")
 
 class IdempotencyConflictError(ValueError):
     """Raised when an idempotency key is reused with a different request."""
+
+
+class WalletNotFoundError(ValueError):
+    """Raised when a wallet does not exist or is not owned by the caller."""
 
 
 def generate_reference():
@@ -48,9 +51,7 @@ def _validate_idempotency_key(idempotency_key):
         or len(idempotency_key) > 128
         or not idempotency_key.isprintable()
     ):
-        raise ValueError(
-            "Idempotency-Key must contain 1 to 128 printable characters."
-        )
+        raise ValueError("Idempotency-Key must contain 1 to 128 printable characters.")
 
 
 def _build_request_hash(
@@ -68,9 +69,7 @@ def _build_request_hash(
             str(sender_wallet_id) if sender_wallet_id is not None else None
         ),
         "receiver_wallet_id": (
-            str(receiver_wallet_id)
-            if receiver_wallet_id is not None
-            else None
+            str(receiver_wallet_id) if receiver_wallet_id is not None else None
         ),
         "amount_minor": amount_minor,
         "description": description,
@@ -148,13 +147,10 @@ async def _lock_wallets(db, wallet_ids):
         .with_for_update()
     )
 
-    wallets = {
-        wallet.id: wallet
-        for wallet in result.scalars().all()
-    }
+    wallets = {wallet.id: wallet for wallet in result.scalars().all()}
 
     if len(wallets) != len(set(wallet_ids)):
-        raise ValueError("One or more wallets were not found.")
+        raise WalletNotFoundError("One or more wallets were not found.")
 
     return wallets
 
@@ -196,8 +192,8 @@ async def _check_daily_limit(db, wallet, amount_minor):
         tzinfo=DHAKA_TIMEZONE,
     )
 
-    day_start_utc = local_day_start.astimezone(timezone.utc)
-    next_day_start_utc = local_next_day_start.astimezone(timezone.utc)
+    day_start_utc = local_day_start.astimezone(UTC)
+    next_day_start_utc = local_next_day_start.astimezone(UTC)
 
     result = await db.execute(
         select(
@@ -207,9 +203,7 @@ async def _check_daily_limit(db, wallet, amount_minor):
             )
         ).where(
             FinancialTransaction.sender_wallet_id == wallet.id,
-            FinancialTransaction.transaction_type.in_(
-                ["withdrawal", "transfer"]
-            ),
+            FinancialTransaction.transaction_type.in_(["withdrawal", "transfer"]),
             FinancialTransaction.status == "completed",
             FinancialTransaction.created_at >= day_start_utc,
             FinancialTransaction.created_at < next_day_start_utc,
@@ -236,27 +230,17 @@ async def _create_transaction_notifications(db, transaction):
         return []
 
     result = await db.execute(
-        select(Wallet.id, Wallet.user_id).where(
-            Wallet.id.in_(wallet_ids)
-        )
+        select(Wallet.id, Wallet.user_id).where(Wallet.id.in_(wallet_ids))
     )
 
-    wallet_owners = {
-        wallet_id: owner_id
-        for wallet_id, owner_id in result.all()
-    }
+    wallet_owners = {wallet_id: owner_id for wallet_id, owner_id in result.all()}
 
-    amount_text = (
-        f"{transaction.amount_minor} "
-        f"{transaction.currency} minor units"
-    )
+    amount_text = f"{transaction.amount_minor} {transaction.currency} minor units"
 
     notifications = []
 
     if transaction.transaction_type == "deposit":
-        receiver_user_id = wallet_owners[
-            transaction.receiver_wallet_id
-        ]
+        receiver_user_id = wallet_owners[transaction.receiver_wallet_id]
 
         notifications.append(
             Notification(
@@ -272,9 +256,7 @@ async def _create_transaction_notifications(db, transaction):
         )
 
     elif transaction.transaction_type == "withdrawal":
-        sender_user_id = wallet_owners[
-            transaction.sender_wallet_id
-        ]
+        sender_user_id = wallet_owners[transaction.sender_wallet_id]
 
         notifications.append(
             Notification(
@@ -290,13 +272,9 @@ async def _create_transaction_notifications(db, transaction):
         )
 
     elif transaction.transaction_type == "transfer":
-        sender_user_id = wallet_owners[
-            transaction.sender_wallet_id
-        ]
+        sender_user_id = wallet_owners[transaction.sender_wallet_id]
 
-        receiver_user_id = wallet_owners[
-            transaction.receiver_wallet_id
-        ]
+        receiver_user_id = wallet_owners[transaction.receiver_wallet_id]
 
         notifications.extend(
             [
@@ -341,15 +319,11 @@ async def _save_transaction(db, transaction, entries):
     await db.flush()
 
     debit_total = sum(
-        entry.amount_minor
-        for entry in entries
-        if entry.entry_type == "debit"
+        entry.amount_minor for entry in entries if entry.entry_type == "debit"
     )
 
     credit_total = sum(
-        entry.amount_minor
-        for entry in entries
-        if entry.entry_type == "credit"
+        entry.amount_minor for entry in entries if entry.entry_type == "credit"
     )
 
     if debit_total != credit_total:
@@ -426,7 +400,7 @@ async def create_deposit(
         receiver = wallets[receiver_wallet_id]
 
         if receiver.user_id != user_id:
-            raise ValueError("Wallet not found.")
+            raise WalletNotFoundError("Wallet not found.")
 
         if receiver.status != "active":
             raise ValueError("Frozen wallets cannot receive deposits.")
@@ -458,9 +432,7 @@ async def create_deposit(
             receiver_wallet_id=receiver.id,
             description=description or "Demo deposit",
             idempotency_key=idempotency_key,
-            idempotency_owner_id=(
-                user_id if idempotency_key is not None else None
-            ),
+            idempotency_owner_id=(user_id if idempotency_key is not None else None),
             request_hash=request_hash,
         )
 
@@ -534,7 +506,7 @@ async def create_withdrawal(
         sender = wallets[sender_wallet_id]
 
         if sender.user_id != user_id:
-            raise ValueError("Wallet not found.")
+            raise WalletNotFoundError("Wallet not found.")
 
         if sender.status != "active":
             raise ValueError("Frozen wallets cannot make withdrawals.")
@@ -568,9 +540,7 @@ async def create_withdrawal(
             sender_wallet_id=sender.id,
             description=description,
             idempotency_key=idempotency_key,
-            idempotency_owner_id=(
-                user_id if idempotency_key is not None else None
-            ),
+            idempotency_owner_id=(user_id if idempotency_key is not None else None),
             request_hash=request_hash,
         )
 
@@ -622,9 +592,7 @@ async def create_transfer(
         _validate_idempotency_key(idempotency_key)
 
         if sender_wallet_id == receiver_wallet_id:
-            raise ValueError(
-                "Sender and receiver wallets must be different."
-            )
+            raise ValueError("Sender and receiver wallets must be different.")
 
         if idempotency_key is not None:
             request_hash = _build_request_hash(
@@ -655,17 +623,13 @@ async def create_transfer(
         receiver = wallets[receiver_wallet_id]
 
         if sender.user_id != user_id:
-            raise ValueError("Sender wallet not found.")
+            raise WalletNotFoundError("Sender wallet not found.")
 
         if sender.status != "active" or receiver.status != "active":
-            raise ValueError(
-                "Frozen wallets cannot send or receive transfers."
-            )
+            raise ValueError("Frozen wallets cannot send or receive transfers.")
 
         if sender.currency != receiver.currency:
-            raise ValueError(
-                "Cross-currency transfers are not supported."
-            )
+            raise ValueError("Cross-currency transfers are not supported.")
 
         if sender.available_balance_minor < amount_minor:
             raise ValueError("Insufficient wallet balance.")
@@ -702,9 +666,7 @@ async def create_transfer(
             receiver_wallet_id=receiver.id,
             description=description,
             idempotency_key=idempotency_key,
-            idempotency_owner_id=(
-                user_id if idempotency_key is not None else None
-            ),
+            idempotency_owner_id=(user_id if idempotency_key is not None else None),
             request_hash=request_hash,
         )
 

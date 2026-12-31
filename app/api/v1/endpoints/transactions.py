@@ -53,6 +53,7 @@ def _validate_idempotency_header(idempotency_key: str | None):
 
     if (
         not idempotency_key
+        or not idempotency_key.strip()
         or len(idempotency_key) > 128
         or not idempotency_key.isprintable()
     ):

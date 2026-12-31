@@ -73,8 +73,9 @@ async def _process_notification(
     default_retry_delay=10,
 )
 def process_notification(self, notification_id: str) -> dict:
+    notification_uuid = uuid.UUID(notification_id)
+
     try:
-        notification_uuid = uuid.UUID(notification_id)
         result = asyncio.run(_process_notification(notification_uuid))
 
         return {

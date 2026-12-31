@@ -57,6 +57,11 @@ class Settings(BaseSettings):
                 "SECRET_KEY must be configured with at least 32 characters"
             )
 
+        if self.ENV == "production" and not (
+            self.DB_PASSWORD and self.DB_PASSWORD.strip()
+        ):
+            raise ValueError("DB_PASSWORD must be configured in production")
+
         return self
 
     def _resolve_secret(
